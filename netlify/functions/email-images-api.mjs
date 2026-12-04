@@ -1,14 +1,14 @@
 import { getStore } from '@netlify/blobs'
 import { getUser } from '@netlify/identity'
 import images from '../../server/email-images.js'
+import targets from '../../server/image-target.js'
 
-// Authenticated upload (POST) and owner-checked delete (DELETE) for hosted email images.
-const handler = images.createApiHandler({
-  getStore: () => getStore({ name: 'email-images', consistency: 'strong' }),
+// Only the protected Studio accepts uploads. The public site serves read-only image URLs.
+export default (req, context) => images.createApiHandler({
+  getStore: () => getStore(targets.imageTarget().store),
+  getPublicOrigin: () => targets.imageTarget().origin,
   getUser,
-  isProduction: () => globalThis.Netlify?.context?.deploy?.context === 'production',
-})
-
-export default (req) => handler(req)
+  isProduction: () => context?.deploy?.context === 'production',
+})(req)
 
 export const config = { path: '/api/email-images' }

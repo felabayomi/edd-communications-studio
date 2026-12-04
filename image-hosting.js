@@ -27,7 +27,7 @@ async function prepare(blob,{decode=root.createImageBitmap?.bind(root),createCan
  }catch(error){throw new Error('Could not optimise this image. Try exporting it as PNG or JPEG. '+error.message);}
  finally{bitmap?.close?.();}
 }
-function hostedKey(url,origin){try{const u=new URL(url);return u.origin===origin&&u.pathname.startsWith(PATH)?decodeURIComponent(u.pathname.slice(PATH.length)):'';}catch{return '';}}
+function hostedKey(url,origin){try{const u=new URL(url);return [origin,'https://gorgeous-starburst-efcdd3.netlify.app'].includes(u.origin)&&u.pathname.startsWith(PATH)?decodeURIComponent(u.pathname.slice(PATH.length)):'';}catch{return '';}}
 function dataUrlToBlob(dataUrl,BlobType=root.Blob){
  const match=/^data:(image\/[a-z]+);base64,([a-zA-Z0-9+/=]+)$/.exec(dataUrl||'');
  if(!match)throw new Error('This local image cannot be hosted. Choose the file again.');
