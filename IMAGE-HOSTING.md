@@ -38,3 +38,7 @@ Without step 4, signed-in users see that the editor role is required, and their 
 - `tests/email-images.test.js` tests the voter-guide fixture `tests/fixtures/voter-guide-2026-11-03.png`.
 
 When using `npm start` locally, sign-in is unavailable and images stay local previews. Use a deployed preview to sign in.
+
+## Public image project
+
+For protected Studio deployments, follow [Automatic public image hosting](PUBLIC-IMAGE-HOSTING-SETUP.md). The optional server-only public target stores new uploads in the existing gorgeous-starburst-efcdd3 project and returns its anonymous URLs. Production secrets must be configured before enabling it. Old static URLs are preserved by the image-site build; old protected Studio uploads are not migrated.

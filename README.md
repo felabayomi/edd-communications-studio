@@ -4,6 +4,8 @@ A communications editor with browser autosave and optional online edition storag
 
 See [Approved Destinations milestone](APPROVED-DESTINATIONS.md) for the registry, manual `002_destinations.sql` migration, optional card dates, and historical link behavior.
 
+See [Automatic public image hosting setup](PUBLIC-IMAGE-HOSTING-SETUP.md) to connect protected Studio uploads to the existing public image project without replacing older files.
+
 See [Hosted email images](IMAGE-HOSTING.md) for signed-in image uploads to Netlify Blobs, editor roles, and the setup required before production.
 
 See [Submission Forms and Private Handoff](SUBMISSION-FORMS-HANDOFF.md) for form metadata, optional destination reuse, portable review/distribution artifacts, and the manual 002 → 003 migration order.

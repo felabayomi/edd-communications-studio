@@ -39,7 +39,7 @@ async function authorize(getUser){
  return [user,null];
 }
 
-function createApiHandler({getStore,getUser,isProduction=()=>false,now=()=>new Date(),log=entry=>console.error(JSON.stringify(entry))}){return async req=>{
+function createApiHandler({getStore,getUser,getPublicOrigin=()=>'',isProduction=()=>false,now=()=>new Date(),log=entry=>console.error(JSON.stringify(entry))}){return async req=>{
  try{
   if(!['POST','DELETE'].includes(req.method))return new Response(JSON.stringify({error:'Method not allowed.'}),{status:405,headers:{...headers,Allow:'POST, DELETE'}});
   if(crossOrigin(req))return reply(403,{error:'Cross-origin requests are not allowed.'});
@@ -65,7 +65,7 @@ function createApiHandler({getStore,getUser,isProduction=()=>false,now=()=>new D
   let name='';try{name=decodeURIComponent(req.headers.get('x-image-name')||'');}catch{}
   const at=now(),preview=!isProduction(),key=makeKey(name,type,{now:at,preview});
   await getStore().set(key,bytes,{metadata:{contentType:type,ownerId:user.id,uploadedAt:at.toISOString(),bytes:String(bytes.length)}});
-  return reply(201,{image:{key,url:new URL(PUBLIC_PATH+key,req.url).href,contentType:type,bytes:bytes.length,uploadedAt:at.toISOString(),preview}});
+  return reply(201,{image:{key,url:new URL(PUBLIC_PATH+key,getPublicOrigin()||req.url).href,contentType:type,bytes:bytes.length,uploadedAt:at.toISOString(),preview}});
  }catch(error){
   // Storage errors are not returned: they may contain internal details.
   log({function:'email-images',method:req.method,error:error?.name||'Error'});

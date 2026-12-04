@@ -1,0 +1,14 @@
+{
+  "name": "edd-public-image-site",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node build-site.cjs"
+  },
+  "dependencies": {
+    "@netlify/blobs": "11.1.6"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
