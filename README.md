@@ -33,7 +33,7 @@ The ZIP contains `output/<edition>/edd-newsletter-<edition>.html`, the separate 
 
 ### Card text formatting
 
-Open **Font size, text and colours** below a card's Body field. Set title and body sizes (12–60 pixels), title and body colours, font, and alignment. Bold, italic, and underline apply to the entire body, including its linked phrases. These controls do not format individual selections or change images, author lines, quotations, buttons, or section headings.
+Open **Font size, text and colours** below a card's Body field. Set title, body, and quotation sizes (12–60 pixels), title and body colours, font, and alignment. Bold, italic, and underline apply to the entire body, including its linked phrases. These controls do not format individual selections or change images, author lines, buttons, or section headings.
 
 Changes appear in Web and Email previews and are retained in Content JSON, online editions, and exported HTML. Blank sizes and **Template default** preserve the template settings; **Reset text formatting** restores all defaults for that card. Formatting changes clear the card's publication approval. Choose readable colours and preview at mobile width before distributing; email clients can alter rendering.
 

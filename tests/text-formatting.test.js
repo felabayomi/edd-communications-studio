@@ -21,3 +21,23 @@ test('untrusted styles are rejected by import and cannot inject CSS through rend
  }
  delete card.textStyle;assert.doesNotThrow(()=>S.parseEdition(JSON.stringify(data)));
 });
+
+test('quotation size persists and affects only quotations in both publication types and outputs',()=>{
+ for(const type of ['newsletter','program-letter']){
+  const data=S.createPublication(type),card={...S.newCard(),title:'Dates',body:'Body remains unchanged.',quote:'First date\nSecond date'};
+  data.sections[0].cards.push(card);
+  const original=S.render(data,{email:true});
+  card.textStyle={quoteSize:16};
+  const parsed=S.parseEdition(JSON.stringify(data));
+  assert.equal(parsed.sections[0].cards[0].textStyle.quoteSize,16);
+  for(const email of [false,true]){
+   const html=S.render(parsed,{email}),quote=html.match(/<blockquote\b[^>]*>/)[0];
+   assert(quote.includes('font-size:16px;'));
+   assert.equal(S.textStyle(card),'');assert.equal(S.textStyle(card,true),'');
+  }
+  for(const quoteSize of [11,61,16.5,'16',null]){
+   card.textStyle={quoteSize};assert.throws(()=>S.parseEdition(JSON.stringify(data)),/text formatting/);
+  }
+  delete card.textStyle;assert.equal(S.render(data,{email:true}),original);
+ }
+});
