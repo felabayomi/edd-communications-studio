@@ -41,3 +41,19 @@ test('quotation size persists and affects only quotations in both publication ty
   delete card.textStyle;assert.equal(S.render(data,{email:true}),original);
  }
 });
+
+test('body and quotation sizes stay independent when both are set and either is changed',()=>{
+ for(const type of ['newsletter','program-letter']){
+  const data=S.createPublication(type),card={...S.newCard(),title:'Dates',body:'Body text.',quote:'Quotation text.',textStyle:{bodySize:18,quoteSize:14}};
+  data.sections[0].cards.push(card);
+  for(const email of [false,true]){
+   for(const [bodySize,quoteSize] of [[18,14],[24,14],[24,20]]){
+    card.textStyle={bodySize,quoteSize};
+    const html=S.render(data,{email}),quotation=html.match(/<blockquote\\b[^>]*>/)[0];
+    assert(quotation.includes('font-size:'+quoteSize+'px;'));
+    assert.equal(S.textStyle(card),'font-size:'+bodySize+'px;');
+    assert.equal(S.textStyle(card,'quote'),'font-size:'+quoteSize+'px;');
+   }
+  }
+ }
+});
