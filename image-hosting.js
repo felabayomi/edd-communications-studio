@@ -1,7 +1,32 @@
 (function(root){
 'use strict';
 // Browser client for Studio image hosting. Credentials stay in the Identity session cookie; no storage keys are used here.
-const API='/api/email-images',PATH='/email-images/',TYPES=['image/png','image/jpeg','image/webp'],MAX_BYTES=2*1024*1024;
+const API='/api/email-images',PATH='/email-images/',TYPES=['image/png','image/jpeg','image/webp'],MAX_BYTES=4*1024*1024;
+// Keep the transmitted image below Netlify's binary payload ceiling. Source files
+// have no Studio size cap; only oversized images are re-encoded and resized.
+async function prepare(blob,{decode=root.createImageBitmap?.bind(root),createCanvas=()=>root.document.createElement('canvas')}={}){
+ if(!TYPES.includes(blob.type))throw new Error('Choose a PNG, JPEG, or WebP image.');
+ if(!blob.size)throw new Error('The image file is empty.');
+ if(blob.size<=MAX_BYTES)return blob;
+ if(!decode)throw new Error('This browser cannot optimise this image. Try a newer browser or a smaller image.');
+ let bitmap;
+ try{
+  bitmap=await decode(blob);
+  if(!bitmap.width||!bitmap.height)throw new Error('Invalid image dimensions.');
+  const canvas=createCanvas(),context=canvas.getContext('2d');
+  if(!context)throw new Error('Image processing is unavailable.');
+  let scale=Math.min(1,4096/Math.max(bitmap.width,bitmap.height));
+  for(let attempt=0;attempt<16;attempt++){
+   canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+   const output=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.9));
+   if(output&&output.size&&output.size<=MAX_BYTES&&TYPES.includes(output.type))return output;
+   scale*=.7;
+  }
+  throw new Error('The image could not be reduced to an uploadable size.');
+ }catch(error){throw new Error('Could not optimise this image. Try exporting it as PNG or JPEG. '+error.message);}
+ finally{bitmap?.close?.();}
+}
 function hostedKey(url,origin){try{const u=new URL(url);return u.origin===origin&&u.pathname.startsWith(PATH)?decodeURIComponent(u.pathname.slice(PATH.length)):'';}catch{return '';}}
 function dataUrlToBlob(dataUrl,BlobType=root.Blob){
  const match=/^data:(image\/[a-z]+);base64,([a-zA-Z0-9+/=]+)$/.exec(dataUrl||'');
@@ -12,11 +37,11 @@ function dataUrlToBlob(dataUrl,BlobType=root.Blob){
 }
 function validate(blob){
  if(!TYPES.includes(blob.type))throw new Error('Only PNG, JPEG, and WebP images can be hosted for email. GIFs stay local previews; use a hosted HTTPS URL instead.');
- if(blob.size>MAX_BYTES)throw new Error('Hosted images must be 2 MB or smaller.');
+ if(blob.size>MAX_BYTES)throw new Error('This image needs optimisation before upload. Choose the image file again.');
  if(!blob.size)throw new Error('The image file is empty.');
 }
 function sessionToken(cookie){const match=/(?:^|;\s*)nf_jwt=([^;]+)/.exec(cookie||'');return match?decodeURIComponent(match[1]):'';}
-const statusMessage=(status,payload)=>payload?.error||(status===401?'Sign in to host images.':status===413?'Hosted images must be 2 MB or smaller.':'Image hosting is unavailable. Your local preview image is kept.');
+const statusMessage=(status,payload)=>payload?.error||(status===401?'Sign in to host images.':status===413?'The upload exceeds the hosting limit. Choose the image again to optimise it.':'Image hosting is unavailable. Your local preview image is kept.');
 function upload(blob,{name='',onProgress=()=>{},XHR=root.XMLHttpRequest,cookie=()=>root.document?.cookie||'',timeout=60000}={}){
  return new Promise((resolve,reject)=>{
   try{validate(blob);}catch(error){reject(error);return;}
@@ -53,6 +78,6 @@ async function remove(key,{fetcher=root.fetch?.bind(root),cookie=()=>root.docume
  if(!response.ok)throw new Error(payload?.error||'The hosted image could not be deleted.');
  return payload;
 }
-const api={API,PATH,TYPES,MAX_BYTES,hostedKey,dataUrlToBlob,validate,sessionToken,upload,verify,remove};
+const api={API,PATH,TYPES,MAX_BYTES,prepare,hostedKey,dataUrlToBlob,validate,sessionToken,upload,verify,remove};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ImageHosting=api;
 })(typeof window!=="undefined"?window:globalThis);

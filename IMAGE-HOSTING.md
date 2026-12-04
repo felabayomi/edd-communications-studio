@@ -5,7 +5,7 @@ Uploaded card images can now be hosted by the Studio, so they work in exported e
 ## How it works
 
 1. In a card's **Image & accessibility** panel, choose **Or upload an image**. The image appears immediately as a local preview, exactly as before.
-2. If you are signed in with an editor account and the file is a PNG, JPEG, or WebP under 2 MB, it uploads automatically. A progress bar shows while it uploads, then the Studio checks that the hosted URL loads. Only then does it place a permanent `https://…/email-images/…` URL in the card's **HTTPS image URL** field and drop the local copy.
+2. If you are signed in with an editor account and the file is a PNG, JPEG, or WebP, it uploads automatically. Large source images are optimised in the browser before preview and upload; images already within 4 MiB are unchanged. Oversized images are re-encoded to WebP where supported and resized as needed, which can reduce resolution. GIFs are unchanged local previews. A progress bar shows while it uploads, then the Studio checks that the hosted URL loads. Only then does it place a permanent `https://…/email-images/…` URL in the card's **HTTPS image URL** field and drop the local copy.
 3. If you are signed out, the image stays **Local preview only · not ready for email**. Choose **Host image for email** to sign in and continue. GIFs and failed uploads also stay local previews. Errors are shown in the card, and the local preview is never lost.
 4. Alt text stays editable at all times. Readiness still blocks any image that has no hosted HTTPS URL and still requires alt text.
 
@@ -16,7 +16,7 @@ Uploaded card images can now be hosted by the Studio, so they work in exported e
 - Files are stored in the site's **Netlify Blobs** store `email-images`. You don't need storage keys or extra accounts, and the browser code holds no credentials.
 - Public URLs are `https://<site>/email-images/YYYY/MM/<name>-<random id>.<ext>`. The server generates every filename, so it is unique and safe. Files are served with the correct image type, `nosniff`, and long-lived immutable caching.
 - Uploads made from a Deploy Preview or `netlify dev` are stored under `preview/…`. Readiness shows a reminder for them, because those URLs depend on the preview staying available. Upload final images from the production Studio.
-- `POST /api/email-images` requires a Netlify Identity session with the `editor` or `admin` role. The server checks the browser-supplied type against the file's actual signature (PNG/JPEG/WebP only), enforces the 2 MB limit, and rejects cross-origin requests. `DELETE` also requires the uploader's account or `admin`.
+- `POST /api/email-images` requires a Netlify Identity session with the `editor` or `admin` role. The server checks the browser-supplied type against the file's actual signature (PNG/JPEG/WebP only), enforces a 4 MiB transmitted-image limit below Netlify's binary request ceiling, and rejects cross-origin requests. `DELETE` also requires the uploader's account or `admin`.
 - A deleted file may stay in browser and CDN caches for a while.
 
 ## Required setup before production

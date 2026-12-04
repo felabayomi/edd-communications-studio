@@ -49,7 +49,7 @@ test('body and quotation sizes stay independent when both are set and either is 
   for(const email of [false,true]){
    for(const [bodySize,quoteSize] of [[18,14],[24,14],[24,20]]){
     card.textStyle={bodySize,quoteSize};
-    const html=S.render(data,{email}),quotation=html.match(/<blockquote\\b[^>]*>/)[0];
+    const html=S.render(data,{email}),quotation=html.match(/<blockquote\b[^>]*>/)[0];
     assert(quotation.includes('font-size:'+quoteSize+'px;'));
     assert.equal(S.textStyle(card),'font-size:'+bodySize+'px;');
     assert.equal(S.textStyle(card,'quote'),'font-size:'+quoteSize+'px;');
