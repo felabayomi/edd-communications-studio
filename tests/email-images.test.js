@@ -43,6 +43,33 @@ test('upload validates type, contents and size',async()=>{
  assert.equal(t.store.m.size,0);
 });
 
+test('images above the former 2 MB limit upload unchanged within the hosting allowance',async()=>{
+ const bytes=new Uint8Array(3*1024*1024);bytes.set(png.subarray(0,8));
+ const blob=new Blob([bytes],{type:'image/png'});
+ assert.equal(client.MAX_BYTES,images.MAX_BYTES);
+ assert.equal(await client.prepare(blob,{decode:()=>{throw new Error('Must not re-encode');}}),blob);
+ assert.doesNotThrow(()=>client.validate(blob));
+ const t=setup(),r=await t.api(post(bytes));assert.equal(r.status,201);
+ assert.equal((await r.json()).image.bytes,bytes.length);
+});
+
+test('oversized source images are resized until uploadable and decoded resources are released',async()=>{
+ const source=new Blob([new Uint8Array(6*1024*1024)],{type:'image/png'});
+ let closed=false,calls=0;const dimensions=[];
+ const bitmap={width:8000,height:4000,close:()=>{closed=true;}};
+ const canvas={getContext:()=>({drawImage:()=>{dimensions.push([canvas.width,canvas.height]);}}),toBlob(callback,type){calls++;assert.equal(type,'image/webp');callback(new Blob([new Uint8Array(calls===1?client.MAX_BYTES+1:100)],{type}));}};
+ const result=await client.prepare(source,{decode:async()=>bitmap,createCanvas:()=>canvas});
+ assert.equal(result.type,'image/webp');assert.equal(result.size,100);assert(closed);
+ assert.deepEqual(dimensions,[[4096,2048],[2867,1434]]);
+});
+
+test('optimisation failure leaves the source untouched and releases decoded resources',async()=>{
+ const source=new Blob([new Uint8Array(client.MAX_BYTES+1)],{type:'image/png'});let closed=false;
+ await assert.rejects(client.prepare(source,{decode:async()=>({width:100,height:100,close:()=>{closed=true;}}),createCanvas:()=>({getContext:()=>({drawImage(){}}),toBlob:cb=>cb(null)})}),/Could not optimise/);
+ assert(closed);assert.equal(source.size,client.MAX_BYTES+1);
+ await assert.rejects(client.prepare(source,{decode:null}),/browser cannot optimise/);
+});
+
 test('voter-guide PNG uploads to a unique safe key with a stable absolute HTTPS URL and owner metadata',async()=>{
  const t=setup(),r=await t.api(post(png)),{image}=await r.json();
  assert.equal(r.status,201);
@@ -91,7 +118,7 @@ test('browser client recognises Studio-hosted URLs and validates before uploadin
  const blob=client.dataUrlToBlob('data:image/png;base64,'+Buffer.from(png).toString('base64'));
  assert.equal(blob.type,'image/png');assert.equal(blob.size,png.length);
  assert.throws(()=>client.validate(new Blob(['GIF89a'],{type:'image/gif'})),/GIFs stay local/);
- assert.throws(()=>client.validate(new Blob([new Uint8Array(client.MAX_BYTES+1)],{type:'image/png'})),/2 MB/);
+ assert.throws(()=>client.validate(new Blob([new Uint8Array(client.MAX_BYTES+1)],{type:'image/png'})),/optimisation/);
  assert.throws(()=>client.dataUrlToBlob('javascript:alert(1)'),/cannot be hosted/);
  assert.equal(client.sessionToken('a=1; nf_jwt=abc.def.ghi; b=2'),'abc.def.ghi');
 });

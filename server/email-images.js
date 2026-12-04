@@ -1,7 +1,7 @@
 'use strict';
 // Hosted email images: validation, safe keys, and Web Request/Response handlers shared by the Netlify Functions.
 const crypto=require('node:crypto');
-const MAX_BYTES=2*1024*1024;
+const MAX_BYTES=4*1024*1024;
 const EXTENSIONS={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'};
 const CONTENT_TYPES={png:'image/png',jpg:'image/jpeg',webp:'image/webp'};
 const KEY_PATTERN=/^(preview\/)?\d{4}\/\d{2}\/[a-z0-9]+(-[a-z0-9]+)*-[0-9a-f]{32}\.(png|jpg|webp)$/;
@@ -56,11 +56,11 @@ function createApiHandler({getStore,getUser,isProduction=()=>false,now=()=>new D
   }
   const type=(req.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
   if(!EXTENSIONS[type])return reply(415,{error:'Upload a PNG, JPEG, or WebP image.'});
-  if(Number(req.headers.get('content-length')||0)>MAX_BYTES)return reply(413,{error:'Hosted images must be 2 MB or smaller.'});
+  if(Number(req.headers.get('content-length')||0)>MAX_BYTES)return reply(413,{error:'The upload exceeds the hosting limit. Choose the image again to optimise it.'});
   const [user,denied]=await authorize(getUser);if(denied)return denied;
   const bytes=new Uint8Array(await req.arrayBuffer());
   if(!bytes.length)return reply(400,{error:'The image file is empty.'});
-  if(bytes.length>MAX_BYTES)return reply(413,{error:'Hosted images must be 2 MB or smaller.'});
+  if(bytes.length>MAX_BYTES)return reply(413,{error:'The upload exceeds the hosting limit. Choose the image again to optimise it.'});
   if(sniff(bytes)!==type)return reply(415,{error:'The file contents are not a valid PNG, JPEG, or WebP image of the stated type.'});
   let name='';try{name=decodeURIComponent(req.headers.get('x-image-name')||'');}catch{}
   const at=now(),preview=!isProduction(),key=makeKey(name,type,{now:at,preview});
