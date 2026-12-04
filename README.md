@@ -31,6 +31,12 @@ Open http://127.0.0.1:4173. Keep the terminal running while using the applicatio
 
 The ZIP contains `output/<edition>/edd-newsletter-<edition>.html`, the separate `-email.html`, `content.json`, `links-used.json`, and `README.txt`. Draft HTML filenames also contain `-draft`. ZIPs are created entirely in the browser. The browser downloads them to its configured Downloads location; it does not silently write to an arbitrary filesystem folder.
 
+### Card text formatting
+
+Open **Font size, text and colours** below a card's Body field. Set title, body, and quotation sizes (12–60 pixels), title and body colours, font, and alignment. Bold, italic, and underline apply to the entire body, including its linked phrases. These controls do not format individual selections or change images, author lines, buttons, or section headings.
+
+Changes appear in Web and Email previews and are retained in Content JSON, online editions, and exported HTML. Blank sizes and **Template default** preserve the template settings; **Reset text formatting** restores all defaults for that card. Formatting changes clear the card's publication approval. Choose readable colours and preview at mobile width before distributing; email clients can alter rendering.
+
 ### Editorial hyperlinks
 
 **Insert/Edit Link** appears immediately below each card's **Body** text box.
