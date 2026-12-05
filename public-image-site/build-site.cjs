@@ -16,19 +16,22 @@ async function preserve({token,siteID,fetcher=fetch,writeFile}){
   return r.json();
  }
  const site=await json(API+'/sites/'+siteID);
- const deploy=site.published_deploy,origin=deploy?.deploy_ssl_url;
- if(!deploy?.id||!origin)throw new Error('No published deployment to preserve. Deployment stopped.');
- const u=new URL(origin);
- if(u.protocol!=='https:'||u.username||u.password||u.hostname!==deploy.id+'--gorgeous-starburst-efcdd3.netlify.app')throw new Error('Unexpected published deploy address.');
+ const deploy=site.published_deploy;
+ // deploy_ssl_url can be a mutable branch alias (main--...), not a deploy permalink.
+ // Construct the immutable address from the verified project name and deploy ID.
+ if(site.id!==PUBLIC_SITE_ID||site.name!=='gorgeous-starburst-efcdd3'||! /^[a-f0-9]{24}$/i.test(deploy?.id||''))throw new Error('Unexpected published deployment identity. Deployment stopped.');
+ const origin='https://'+deploy.id+'--'+site.name+'.netlify.app';
  const files=await json(API+'/sites/'+siteID+'/files');
  if(!Array.isArray(files)||!files.length)throw new Error('Empty legacy file inventory. Deployment stopped.');
  const snapshot=[];
  for(const file of files){
   const name=safePath(file.path);
+  // Netlify inventories its config file but deliberately does not serve it publicly.
+  if(name==='netlify.toml')continue;
   if(!/^[a-f0-9]{40}$/i.test(file.sha))throw new Error('Missing legacy file digest.');
   const url=new URL('/'+name.split('/').map(encodeURIComponent).join('/'),origin);
   const r=await fetcher(url.href,{redirect:'error',signal:AbortSignal.timeout(30000)});
-  if(!r.ok)throw new Error('Could not preserve an existing file (HTTP '+r.status+'). Deployment stopped.');
+  if(!r.ok)throw new Error('Could not preserve '+name+' (HTTP '+r.status+'). Deployment stopped.');
   const bytes=Buffer.from(await r.arrayBuffer());
   if(crypto.createHash('sha1').update(bytes).digest('hex')!==file.sha.toLowerCase())throw new Error('Legacy file digest changed. Deployment stopped.');
   await writeFile(name,bytes);snapshot.push({path:name,sha:file.sha});
