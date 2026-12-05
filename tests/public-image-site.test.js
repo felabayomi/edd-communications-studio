@@ -24,19 +24,20 @@ test('upload returns public-site URL while preserving role checks and owner meta
  await client.verify(image.url,{fetcher:async()=>publicResponse});
 });
 function fixture({badDigest=false,changedDeploy=false,failedDownload=false}={}){
- const bytes=Buffer.from('legacy image bytes'),sha=crypto.createHash('sha1').update(bytes).digest('hex'),id='abcdef123',origin='https://'+id+'--gorgeous-starburst-efcdd3.netlify.app';
+ const bytes=Buffer.from('legacy image bytes'),sha=crypto.createHash('sha1').update(bytes).digest('hex'),id='abcdefabcdefabcdefabcdef',origin='https://'+id+'--gorgeous-starburst-efcdd3.netlify.app';
  const calls=[],written=[];let siteCalls=0;
  const fetcher=async(url,options)=>{
   calls.push({url:String(url),options});
-  if(String(url).endsWith('/files'))return new Response(JSON.stringify([{path:'/Old Photo.jpg',sha:badDigest?'0'.repeat(40):sha}]));
-  if(String(url).startsWith('https://api.netlify.com/'))return new Response(JSON.stringify({published_deploy:{id:changedDeploy&&++siteCalls>1?'different':id,deploy_ssl_url:origin}}));
+  if(String(url).endsWith('/files'))return new Response(JSON.stringify([{path:'/Old Photo.jpg',sha:badDigest?'0'.repeat(40):sha},{path:'/netlify.toml',sha}]));
+  if(String(url).startsWith('https://api.netlify.com/'))return new Response(JSON.stringify({id:PUBLIC_SITE_ID,name:'gorgeous-starburst-efcdd3',published_deploy:{id:changedDeploy&&++siteCalls>1?'different':id,deploy_ssl_url:'https://main--gorgeous-starburst-efcdd3.netlify.app'}}));
   return new Response(bytes,{status:failedDownload?404:200});
  };
  return {calls,written,fetcher,writeFile:async(name,data)=>written.push({name,data})};
 }
 test('legacy files keep exact filenames and bytes; tokens are never sent to public URLs',async()=>{
  const t=fixture(),result=await preserve({token:'test-only',siteID:PUBLIC_SITE_ID,fetcher:t.fetcher,writeFile:t.writeFile});
- assert.equal(result.length,1);assert.equal(t.written[0].name,'Old Photo.jpg');assert.equal(t.written[0].data.toString(),'legacy image bytes');
+ assert.equal(result.length,1);assert(!t.calls.some(c=>c.url.endsWith('/netlify.toml')));assert.equal(t.written[0].name,'Old Photo.jpg');assert.equal(t.written[0].data.toString(),'legacy image bytes');
+ assert(t.calls.some(c=>c.url.startsWith('https://abcdefabcdefabcdefabcdef--gorgeous-starburst-efcdd3.netlify.app/')));
  const download=t.calls.find(c=>c.url.includes('--gorgeous-starburst'));assert(download.url.endsWith('/Old%20Photo.jpg'));assert.equal(download.options.headers,undefined);
  assert(t.calls.filter(c=>c.url.startsWith('https://api.netlify.com/')).every(c=>c.options.headers.Authorization==='Bearer test-only'));
 });
